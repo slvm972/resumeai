@@ -83,7 +83,7 @@ def test_empty_and_none_input():
 
 def test_no_extension_sniffing():
     assert normalize_to_docx(default_template(False), 'resume')                     # PK: DOCX как есть
-    assert normalize_to_docx(b'{\\rtf1\\ansi hello}', 'resume') is None
+    assert normalize_to_docx(b'{\\rtf1\\ansi hello}', 'resume')                    # N4b: RTF по сигнатуре нормализуется
     assert normalize_to_docx(b'%PDF-1.4 stuff', None) is None
     assert normalize_to_docx(_txt('tabdates'), 'resume')                             # текст: TXT
 

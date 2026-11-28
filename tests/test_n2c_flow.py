@@ -93,7 +93,7 @@ def test_can_improve_equals_is_normalizable_for_many_names_in_node():
         assert a == b, k
     assert out['a.odt'][0] is True and out['A.ODT'][0] is True and out['my resume.Odt'][0] is True
     assert out['a.docx'][0] is True and out['a.txt'][0] is True
-    assert out['a.rtf'][0] is False and out['a.pdf'][0] is False and out['a.doc'][0] is False
+    assert out['a.rtf'][0] is True and out['a.pdf'][0] is False and out['a.doc'][0] is False      # N4b-2: rtf теперь файлом
     assert out['__null'] == [False, False]
 
 
@@ -268,7 +268,7 @@ def fm():
 
 
 def test_harness_reads_can_improve_exts_from_current_page(fm):
-    assert fm.page_can_improve_exts() == {'docx', 'txt', 'odt'}
+    assert fm.page_can_improve_exts() == {'docx', 'txt', 'odt', 'rtf'}
     assert fm.page_can_improve_exts() == fm.page_normalizable_exts()
 
 

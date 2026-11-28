@@ -90,6 +90,32 @@ def _docx_text(raw_bytes):
     return '\n'.join(parts).strip()
 
 
+def _docx_body_text(raw_bytes):
+    """Текст DOCX в порядке тела документа (абзацы и таблицы вперемешку, как в файле).
+    Нужен для RTF, который сначала превращается в DOCX адаптером: порядок строк сохраняется."""
+    from docx import Document
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+    from docx.oxml.ns import qn
+    doc = Document(io.BytesIO(raw_bytes))
+    parts = []
+    for child in doc.element.body.iterchildren():
+        if child.tag == qn('w:p'):
+            t = Paragraph(child, doc).text
+            if t.strip():
+                parts.append(t)
+        elif child.tag == qn('w:tbl'):
+            for row in Table(child, doc).rows:
+                seen = []
+                for cell in row.cells:
+                    t = cell.text.strip()
+                    if t and t not in seen:
+                        seen.append(t)
+                if seen:
+                    parts.append(' | '.join(seen))
+    return '\n'.join(parts).strip()
+
+
 # ---------------------------------------------------------------------------
 # ODT: обход документа В ПОРЯДКЕ ДОКУМЕНТА
 # ---------------------------------------------------------------------------
@@ -377,6 +403,17 @@ def extract_resume_text(filename, raw_bytes):
             raise ValueError(ERR_PDF)
 
     if name.endswith('.rtf'):
+        # N4b: сначала нормализация в DOCX (кодировки cp1251/cp1255 разбирает адаптер);
+        # None (не RTF под видом .rtf, мусор, отказ адаптера) -> прежнее чтение
+        try:
+            from app.utils.normalize_input import normalize_to_docx
+            norm = normalize_to_docx(raw, filename)
+            if norm:
+                text = _docx_body_text(norm)
+                if text:
+                    return text
+        except Exception:
+            logger.error("[extract_resume_text] RTF normalize failed")
         return _rtf_text(raw)
 
     return raw.decode('utf-8', errors='ignore').strip()

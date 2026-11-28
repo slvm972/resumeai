@@ -169,8 +169,7 @@ def test_original_format_is_explicit_by_extension(client, ext, expected):
     assert r.status_code == 200 and r.get_json()['original_format'] == expected
 
 
-@pytest.mark.parametrize('ext,blob', [('rtf', b'{\\rtf1\\ansi Jane Doe Engineer with long experience}'),
-                                      ('pdf', b'%PDF-1.4 fake pdf content that is long enough here')])
+@pytest.mark.parametrize('ext,blob', [('pdf', b'%PDF-1.4 fake pdf content that is long enough here')])   # N4b: RTF нормализуется
 def test_improve_rtf_pdf_keep_old_path(client, ext, blob):
     seen = {}
 
@@ -263,7 +262,7 @@ def test_export_without_original_file_unchanged(client, route):
 
 
 @pytest.mark.parametrize('route', ROUTES)
-@pytest.mark.parametrize('ext,blob', [('rtf', b'{\\rtf1\\ansi Jordan Ellis}'), ('pdf', b'%PDF-1.4 fake')])
+@pytest.mark.parametrize('ext,blob', [('pdf', b'%PDF-1.4 fake')])   # N4b: RTF нормализуется
 def test_rtf_pdf_original_gives_previous_text_path(client, route, ext, blob):
     exp = _export(client, route, '###ITEM_001###\nJordan Ellis\n\n###ITEM_002###\nManaged reports', blob, 'resume.' + ext,
                   ['001', '002'])
@@ -338,21 +337,21 @@ def _html():
         return f.read().replace('\r\n', '\n')
 
 
-def test_page_constant_contains_odt_but_not_rtf_pdf():
+def test_page_constant_contains_odt_and_rtf_but_not_pdf():
     h = _html()
     m = re.search(r"const NORMALIZABLE_EXTS = \[(.*?)\];", h)
     assert m
     exts = re.findall(r"'([a-z]+)'", m.group(1))
-    assert exts == ['docx', 'txt', 'odt']
+    assert exts == ['docx', 'txt', 'odt', 'rtf']      # N4b-2: добавлен rtf
 
 
-def test_page_helper_in_node_odt_in_rtf_pdf_out():
+def test_page_helper_in_node_odt_rtf_in_pdf_out():
     node = shutil.which('node')
     if not node:
         pytest.skip('node не найден')
     h = _html()
     src = re.search(r"const NORMALIZABLE_EXTS = .*?;\n\s*function isNormalizableFile\(f\) \{.*?\n\s*\}\n", h, re.S).group(0)
-    cases = {'x.odt': True, 'CV.ODT': True, 'x.docx': True, 'x.txt': True, 'x.rtf': False, 'x.pdf': False, 'x.doc': False,
+    cases = {'x.odt': True, 'CV.ODT': True, 'x.docx': True, 'x.txt': True, 'x.rtf': True, 'x.pdf': False, 'x.doc': False,
              'x.odt.pdf': False, 'odt': False}
     script = src + '\nconst cases = %s;\nconst out = {};\nfor (const k of Object.keys(cases)) out[k] = isNormalizableFile({name: k});\n' \
                    'console.log(JSON.stringify(out));\n' % json.dumps(cases)

@@ -313,11 +313,18 @@ def _odt_adapter(file_bytes):
     return odt_to_docx(file_bytes)
 
 
+def _rtf_adapter(file_bytes):
+    """RTF -> DOCX (app/utils/rtf_to_docx.py); импорт отложен, чтобы не было циклической зависимости."""
+    from app.utils.rtf_to_docx import rtf_to_docx
+    return rtf_to_docx(file_bytes)
+
+
 # Таблица адаптеров: {расширение без точки: функция(bytes) -> bytes DOCX}. N2-N4 добавляют odt, pdf, rtf.
 ADAPTERS = {
     "docx": _passthrough,
     "txt": txt_to_docx,
     "odt": _odt_adapter,
+    "rtf": _rtf_adapter,
 }
 
 

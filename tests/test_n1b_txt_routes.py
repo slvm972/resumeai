@@ -208,8 +208,7 @@ def test_export_without_original_file_unchanged_200_and_text(client, route):
 
 
 @pytest.mark.parametrize('route', ROUTES)
-@pytest.mark.parametrize('ext,blob', [('odt', b'PK\x03\x04odt-not-docx'), ('rtf', b'{\\rtf1\\ansi Jordan Ellis}'),
-                                      ('pdf', b'%PDF-1.4 fake')])
+@pytest.mark.parametrize('ext,blob', [('odt', b'PK\x03\x04odt-not-docx'), ('pdf', b'%PDF-1.4 fake')])
 def test_odt_rtf_pdf_original_gives_previous_text_path(client, route, ext, blob):
     exp = _export(client, route, '###ITEM_001###\nJordan Ellis\n\n###ITEM_002###\nManaged reports', blob,
                   'resume.' + ext, ['001', '002'])
@@ -292,20 +291,20 @@ def _html():
 
 def test_page_uses_single_constant_for_normalizable_formats():
     h = _html()
-    assert "const NORMALIZABLE_EXTS = ['docx', 'txt', 'odt'];" in h          # N2b: добавлен odt
+    assert "const NORMALIZABLE_EXTS = ['docx', 'txt', 'odt', 'rtf'];" in h          # N2b: добавлен odt, N4b-2: rtf
     assert h.count('isNormalizableFile(selectedFile)') >= 9
     # проверка по расширению .docx осталась только в баннере Creative (текст для входа DOCX), а не в условиях кнопок
     assert h.count("selectedFile.name.toLowerCase().endsWith('.docx')") == 0       # N2b: баннер тоже через isNormalizableFile
 
 
-def test_page_helper_in_node_txt_in_odt_pdf_rtf_out():
+def test_page_helper_in_node_txt_odt_rtf_in_pdf_out():
     node = shutil.which('node')
     if not node:
         pytest.skip('node не найден')
     h = _html()
     src = re.search(r"const NORMALIZABLE_EXTS = .*?;\n\s*function isNormalizableFile\(f\) \{.*?\n\s*\}\n", h, re.S).group(0)
     cases = {'cv.docx': True, 'CV.DOCX': True, 'cv.txt': True, 'My Resume.Txt': True, 'cv.pdf': False, 'cv.odt': True,
-             'cv.rtf': False, 'cv.doc': False, 'cv.docx.pdf': False, 'docx': False, '': False}
+             'cv.rtf': True, 'cv.doc': False, 'cv.docx.pdf': False, 'docx': False, '': False}
     script = src + '\nconst cases = %s;\nconst out = {};\nfor (const k of Object.keys(cases)) out[k] = isNormalizableFile({name: k});\n' \
                    'out.__null = isNormalizableFile(null);\nconsole.log(JSON.stringify(out));\n' % json.dumps(cases)
     with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as tmp:

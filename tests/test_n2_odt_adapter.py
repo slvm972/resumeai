@@ -94,7 +94,7 @@ def _docx_text(raw):
 # ---------------- реестр ----------------
 
 def test_odt_registered_in_adapters():
-    assert set(ni.ADAPTERS) == {'docx', 'txt', 'odt'}
+    assert set(ni.ADAPTERS) == {'docx', 'txt', 'odt', 'rtf'}
 
 
 # ---------------- корпус: текст, структура ----------------

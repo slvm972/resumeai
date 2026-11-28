@@ -1450,7 +1450,7 @@
   // используется текст, уже корректно извлечённый при анализе (lastResumeText).
   // Cycle N1b: форматы, которые сервер умеет нормализовать в DOCX (app/utils/normalize_input.py). Для них страница
   // отправляет original_file на экспорт, и оформление сохраняется. Следующие циклы допишут сюда 'pdf', 'rtf'.
-  const NORMALIZABLE_EXTS = ['docx', 'txt', 'odt'];
+  const NORMALIZABLE_EXTS = ['docx', 'txt', 'odt', 'rtf'];
   function isNormalizableFile(f) {
     const m = /\.([^.]+)$/.exec((f && f.name) || '');
     return !!m && NORMALIZABLE_EXTS.includes(m[1].toLowerCase());
