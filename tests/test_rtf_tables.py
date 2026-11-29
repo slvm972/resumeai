@@ -4,9 +4,10 @@ Cycle T1: ячейки таблиц RTF читаются отдельными с
 ("תאריך לידה|"). Настоящий символ "|" в обычном тексте (например "Austin, TX | email") сохраняется.
 Запуск: FLASK_ENV=testing python -m pytest tests/test_rtf_tables.py -q
 """
+import os
 import sys
 
-sys.path.insert(0, '/home/claude/resumeai')
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.utils.resume_text import extract_resume_text
 

@@ -111,9 +111,9 @@ def _docx_body_text(raw_bytes):
                     t = cell.text.strip()
                     if t and t not in seen:
                         seen.append(t)
-                if seen:
-                    parts.append(' | '.join(seen))
-    return '\n'.join(parts).strip()
+                parts.extend(seen)      # N6: контракт T1: ячейка = отдельная строка, без склейки через «|»
+    text = '\n'.join(l.rstrip() for l in '\n'.join(parts).split('\n'))       # хвостовые пробелы и табы (\\tab у подписей)
+    return re.sub(r'\n{3,}', '\n\n', text).strip()
 
 
 # ---------------------------------------------------------------------------

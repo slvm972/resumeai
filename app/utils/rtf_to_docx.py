@@ -951,6 +951,12 @@ class _Parser:
         if name == "row":
             self._end_row()
             return
+        if not self.in_row and name in ("cell", "nestcell", "nestrow"):
+            # N6b: граница ячейки вне строки таблицы (нет \\trowd) заканчивает абзац, иначе текст соседних ячеек слипается
+            self._flush_bytes()
+            if self.cur is not None and self.cur.has_content():
+                self._end_paragraph(force_empty=False)
+            return
         if name == "cell":
             self._end_cell()
             return
