@@ -58,8 +58,8 @@ def test_helper_decides_by_extension_in_node():
                     r'(?:\s*//[^\n]*\n)*\s*function canImproveFromFile\(f\) \{.*?\n\s*\}\n', html, re.S).group(0)
     cases = {
         'cv.docx': True, 'CV.DOCX': True, 'cv.txt': True, 'My Resume.Txt': True,
-        'cv.pdf': False, 'cv.odt': True, 'cv.rtf': True, 'cv.doc': False,       # N2c: odt теперь тоже файлом; N4b-2: rtf тоже
-        'cv.docx.pdf': False, 'docx': False, '': False,
+        'cv.pdf': True, 'cv.odt': True, 'cv.rtf': True, 'cv.doc': False,       # N2c: odt теперь тоже файлом; N4b-2: rtf тоже
+        'cv.docx.doc': False, 'docx': False, '': False,
     }
     script = src + '\nconst cases = %s;\nconst out = {};\nfor (const k of Object.keys(cases)) out[k] = canImproveFromFile({name: k});\n' \
                    'out.__null = canImproveFromFile(null);\nconsole.log(JSON.stringify(out));\n' % json.dumps(cases)

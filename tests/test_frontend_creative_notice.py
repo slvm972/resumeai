@@ -57,7 +57,7 @@ def _creative_branch():
 def test_02b_docx_input_shows_layout_kept_text_and_other_input_shows_not_preserved():
     branch = _creative_branch()
     # вариант выбирается по имени входного файла .docx; оба текста присутствуют, разделены условием
-    assert "const isDocxInput = !!(selectedFile && isNormalizableFile(selectedFile) && !/\\.txt$/i.test(selectedFile.name));" in branch
+    assert "const isDocxInput = !!(selectedFile && isNormalizableFile(selectedFile) && !/\\.(txt|pdf)$/i.test(selectedFile.name));" in branch
     flat = re.sub(r"'\s*\+\s*\n\s*'", "", branch)
     docx_part = "'The layout of your file is kept in the downloads (DOCX, ODT, RTF, PDF); complex elements such as images or columns may differ. '"
     other_part = "'The layout of the original file is not preserved. '"

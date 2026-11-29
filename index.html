@@ -447,6 +447,7 @@
         <div class="drop-text"><strong>Click to choose a file</strong><br>or drag & drop here</div>
         <div class="file-name" id="fileName"></div>
       </div>
+      <div id="pdfNote" style="display:none;margin-top:.6rem;font-size:.8rem;color:var(--muted);line-height:1.5">PDF: the text is placed into a standard layout. Keeping the original PDF layout will come in a future version.</div>
 
       <button class="btn-primary" id="analyzeBtn" disabled>
         <span id="btnLabel">⚡ Analyze Resume</span>
@@ -963,9 +964,11 @@
     if (['pdf', 'docx', 'odt', 'rtf', 'txt'].indexOf(ext) === -1) {
       showError('Unsupported file type. Please upload PDF, DOCX, ODT, RTF or TXT.');
       fileInput.value = '';
+      updatePdfNote(null);
       return;
     }
     selectedFile = f;
+    updatePdfNote(f);
     fileName.textContent = '📎 ' + f.name;
     analyzeBtn.disabled = false;
     resultPanel.style.display = 'none';
@@ -1450,7 +1453,7 @@
   // используется текст, уже корректно извлечённый при анализе (lastResumeText).
   // Cycle N1b: форматы, которые сервер умеет нормализовать в DOCX (app/utils/normalize_input.py). Для них страница
   // отправляет original_file на экспорт, и оформление сохраняется. Следующие циклы допишут сюда 'pdf', 'rtf'.
-  const NORMALIZABLE_EXTS = ['docx', 'txt', 'odt', 'rtf'];
+  const NORMALIZABLE_EXTS = ['docx', 'txt', 'odt', 'rtf', 'pdf'];
   function isNormalizableFile(f) {
     const m = /\.([^.]+)$/.exec((f && f.name) || '');
     return !!m && NORMALIZABLE_EXTS.includes(m[1].toLowerCase());
@@ -1459,6 +1462,12 @@
   // item_ids считаются по абзацам нормализованного DOCX и совпадают при экспорте
   function canImproveFromFile(f) {
     return isNormalizableFile(f);
+  }
+
+  // N5b: заметка под зоной загрузки только для .pdf (оформление PDF не сохраняется, текст кладётся в стандартный шаблон)
+  function updatePdfNote(f) {
+    const note = document.getElementById('pdfNote');
+    if (note) note.style.display = (f && /\.pdf$/i.test(f.name || '')) ? 'block' : 'none';
   }
 
   async function improveResume() {
@@ -1517,7 +1526,7 @@
         if (data.engine === 'creative_v2') {
           // B1: для входного DOCX оформление сохраняется в скачиваемых файлах (сборка по оригиналу как по шаблону)
           // N2b: оформление исходного файла сохраняется для DOCX и ODT; для TXT применяется шаблон по умолчанию
-          const isDocxInput = !!(selectedFile && isNormalizableFile(selectedFile) && !/\.txt$/i.test(selectedFile.name));
+          const isDocxInput = !!(selectedFile && isNormalizableFile(selectedFile) && !/\.(txt|pdf)$/i.test(selectedFile.name));
           noticeEl.textContent = 'Creative result: new text built only from facts in your resume. ' +
             (isDocxInput
               ? 'The layout of your file is kept in the downloads (DOCX, ODT, RTF, PDF); complex elements such as images or columns may differ. '

@@ -443,10 +443,10 @@ def test_23_improve_pdf_no_binary_garbage_and_no_docx_token(app_ctx):
         resp = _file_post(client, '/api/improve', 'cv.pdf', pdf)
     assert resp.status_code == 200, resp.get_data(as_text=True)
     body = resp.get_json()
-    assert body['has_original_docx'] is False
+    assert body['has_original_docx'] is True      # N5a: PDF с текстом нормализуется в DOCX (раньше False)
     _assert_clean_prompts(fake, ['Network administrator responsible for support'])
     with client.session_transaction() as sess:
-        assert 'original_docx_token' not in sess
+        assert 'original_docx_token' in sess      # N5a: нормализованный DOCX сохраняется для экспорта (раньше токена не было)
     exp = client.post('/api/improve/docx', data={'improved_resume': body['improved_resume']})
     assert exp.status_code == 200 and exp.mimetype == DOCX_MIME
 

@@ -44,24 +44,23 @@ def _page_functions():
                      r"(?:\s*//[^\n]*\n)*\s*function canImproveFromFile\(f\) \{.*?\n\s*\}\n", _html(), re.S).group(0)
 
 
-def test_rtf_is_in_the_constant_and_pdf_is_not():
+def test_rtf_and_pdf_are_in_the_constant():
     m = re.search(r"const NORMALIZABLE_EXTS = \[(.*?)\];", _html())
     assert m
     exts = re.findall(r"'([a-z]+)'", m.group(1))
-    assert exts == ['docx', 'txt', 'odt', 'rtf']
-    assert 'pdf' not in exts
+    assert exts == ['docx', 'txt', 'odt', 'rtf', 'pdf']      # N5b: pdf добавлен
 
 
 @needs_node
-def test_helpers_in_node_rtf_true_pdf_false():
+def test_helpers_in_node_rtf_true_doc_false():
     names = ['x.rtf', 'CV.RTF', 'My Resume.Rtf', 'x.pdf', 'x.doc', 'rtf', '', 'x.rtf.pdf', 'x.pdf.rtf', 'x.docx', 'x.odt', 'x.txt']
     script = _page_functions() + '\nconst names = %s;\nconst out = {};\nfor (const n of names) out[n] = [isNormalizableFile({name: n}), ' \
         'canImproveFromFile({name: n})];\nout.__null = [isNormalizableFile(null), canImproveFromFile(null)];\n' \
         'console.log(JSON.stringify(out));\n' % json.dumps(names)
     out = _run_node(script)
-    for k in ('x.rtf', 'CV.RTF', 'My Resume.Rtf', 'x.pdf.rtf', 'x.docx', 'x.odt', 'x.txt'):
+    for k in ('x.rtf', 'CV.RTF', 'My Resume.Rtf', 'x.pdf.rtf', 'x.rtf.pdf', 'x.pdf', 'x.docx', 'x.odt', 'x.txt'):
         assert out[k] == [True, True], k
-    for k in ('x.pdf', 'x.doc', 'rtf', '', 'x.rtf.pdf'):
+    for k in ('x.doc', 'rtf', ''):
         assert out[k] == [False, False], k
     assert out['__null'] == [False, False]
 
@@ -83,7 +82,7 @@ def test_all_page_scripts_pass_node_check():
 def test_creative_banner_condition_covers_rtf_like_docx_and_odt():
     h = _html()
     # условие isDocxInput: нормализуемый файл, кроме .txt; значит для RTF сработает «layout of your file is kept»
-    assert "const isDocxInput = !!(selectedFile && isNormalizableFile(selectedFile) && !/\\.txt$/i.test(selectedFile.name));" in h
+    assert "const isDocxInput = !!(selectedFile && isNormalizableFile(selectedFile) && !/\\.(txt|pdf)$/i.test(selectedFile.name));" in h
     assert 'The layout of your file is kept in the downloads (DOCX, ODT, RTF, PDF)' in h
     assert 'A clean default layout is applied in the downloads' in h          # прежний вариант для TXT
 
@@ -107,7 +106,7 @@ console.log(JSON.stringify(out));
     for n in ('a.rtf', 'a.docx', 'a.odt'):
         assert 'The layout of your file is kept' in out[n], n
     assert 'clean default layout' in out['a.txt']
-    assert 'not preserved' in out['a.pdf']
+    assert 'clean default layout' in out['a.pdf']      # N5b: PDF как TXT (стандартное оформление)
 
 
 def test_page_keeps_crlf_and_only_the_constant_changed_in_buttons():

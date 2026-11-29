@@ -291,20 +291,20 @@ def _html():
 
 def test_page_uses_single_constant_for_normalizable_formats():
     h = _html()
-    assert "const NORMALIZABLE_EXTS = ['docx', 'txt', 'odt', 'rtf'];" in h          # N2b: добавлен odt, N4b-2: rtf
+    assert "const NORMALIZABLE_EXTS = ['docx', 'txt', 'odt', 'rtf', 'pdf'];" in h          # N2b: добавлен odt, N4b-2: rtf
     assert h.count('isNormalizableFile(selectedFile)') >= 9
     # проверка по расширению .docx осталась только в баннере Creative (текст для входа DOCX), а не в условиях кнопок
     assert h.count("selectedFile.name.toLowerCase().endsWith('.docx')") == 0       # N2b: баннер тоже через isNormalizableFile
 
 
-def test_page_helper_in_node_txt_odt_rtf_in_pdf_out():
+def test_page_helper_in_node_txt_odt_rtf_pdf_in_doc_out():
     node = shutil.which('node')
     if not node:
         pytest.skip('node не найден')
     h = _html()
     src = re.search(r"const NORMALIZABLE_EXTS = .*?;\n\s*function isNormalizableFile\(f\) \{.*?\n\s*\}\n", h, re.S).group(0)
-    cases = {'cv.docx': True, 'CV.DOCX': True, 'cv.txt': True, 'My Resume.Txt': True, 'cv.pdf': False, 'cv.odt': True,
-             'cv.rtf': True, 'cv.doc': False, 'cv.docx.pdf': False, 'docx': False, '': False}
+    cases = {'cv.docx': True, 'CV.DOCX': True, 'cv.txt': True, 'My Resume.Txt': True, 'cv.pdf': True, 'cv.odt': True,
+             'cv.rtf': True, 'cv.doc': False, 'cv.docx.doc': False, 'docx': False, '': False}
     script = src + '\nconst cases = %s;\nconst out = {};\nfor (const k of Object.keys(cases)) out[k] = isNormalizableFile({name: k});\n' \
                    'out.__null = isNormalizableFile(null);\nconsole.log(JSON.stringify(out));\n' % json.dumps(cases)
     with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as tmp:

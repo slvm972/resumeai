@@ -298,6 +298,11 @@ def txt_to_docx(file_bytes):
         raise NormalizeRejected("not_utf8")
     if "\x00" in text:
         raise NormalizeRejected("binary_data")
+    return text_to_docx(text)
+
+
+def text_to_docx(text):
+    """Общая часть TXT и PDF: сырой текст -> DOCX по шаблону по умолчанию (RTL определяется по тексту)."""
     clean, extra_h, extra_s = prepare_raw_text(text)
     template = default_template(_is_rtl_text(clean))
     return build_creative_docx(template, clean, extra_h, extra_s)
@@ -319,12 +324,19 @@ def _rtf_adapter(file_bytes):
     return rtf_to_docx(file_bytes)
 
 
-# Таблица адаптеров: {расширение без точки: функция(bytes) -> bytes DOCX}. N2-N4 добавляют odt, pdf, rtf.
+def _pdf_adapter(file_bytes):
+    """PDF -> DOCX (app/utils/pdf_to_docx.py): текст в шаблон по умолчанию; импорт отложен (нет циклической зависимости)."""
+    from app.utils.pdf_to_docx import pdf_to_docx
+    return pdf_to_docx(file_bytes)
+
+
+# Таблица адаптеров: {расширение без точки: функция(bytes) -> bytes DOCX}. N2-N5 добавляют odt, rtf, pdf.
 ADAPTERS = {
     "docx": _passthrough,
     "txt": txt_to_docx,
     "odt": _odt_adapter,
     "rtf": _rtf_adapter,
+    "pdf": _pdf_adapter,
 }
 
 

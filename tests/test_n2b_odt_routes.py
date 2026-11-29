@@ -337,22 +337,22 @@ def _html():
         return f.read().replace('\r\n', '\n')
 
 
-def test_page_constant_contains_odt_and_rtf_but_not_pdf():
+def test_page_constant_contains_odt_rtf_and_pdf():
     h = _html()
     m = re.search(r"const NORMALIZABLE_EXTS = \[(.*?)\];", h)
     assert m
     exts = re.findall(r"'([a-z]+)'", m.group(1))
-    assert exts == ['docx', 'txt', 'odt', 'rtf']      # N4b-2: добавлен rtf
+    assert exts == ['docx', 'txt', 'odt', 'rtf', 'pdf']      # N4b-2: rtf, N5b: pdf
 
 
-def test_page_helper_in_node_odt_rtf_in_pdf_out():
+def test_page_helper_in_node_odt_rtf_pdf_in_doc_out():
     node = shutil.which('node')
     if not node:
         pytest.skip('node не найден')
     h = _html()
     src = re.search(r"const NORMALIZABLE_EXTS = .*?;\n\s*function isNormalizableFile\(f\) \{.*?\n\s*\}\n", h, re.S).group(0)
-    cases = {'x.odt': True, 'CV.ODT': True, 'x.docx': True, 'x.txt': True, 'x.rtf': True, 'x.pdf': False, 'x.doc': False,
-             'x.odt.pdf': False, 'odt': False}
+    cases = {'x.odt': True, 'CV.ODT': True, 'x.docx': True, 'x.txt': True, 'x.rtf': True, 'x.pdf': True, 'x.doc': False,
+             'x.odt.doc': False, 'odt': False}
     script = src + '\nconst cases = %s;\nconst out = {};\nfor (const k of Object.keys(cases)) out[k] = isNormalizableFile({name: k});\n' \
                    'console.log(JSON.stringify(out));\n' % json.dumps(cases)
     with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as tmp:
@@ -371,7 +371,7 @@ def test_page_banner_variants_for_docx_odt_txt_other_and_node_check():
     assert "The layout of your file is kept in the downloads (DOCX, ODT, RTF, PDF); complex elements" in flat
     assert 'A clean default layout is applied in the downloads (DOCX, ODT, RTF, PDF). ' in flat
     assert 'The layout of the original file is not preserved. ' in flat
-    assert "const isDocxInput = !!(selectedFile && isNormalizableFile(selectedFile) && !/\\.txt$/i.test(selectedFile.name));" in h
+    assert "const isDocxInput = !!(selectedFile && isNormalizableFile(selectedFile) && !/\\.(txt|pdf)$/i.test(selectedFile.name));" in h
     node = shutil.which('node')
     if not node:
         pytest.skip('node не найден')
