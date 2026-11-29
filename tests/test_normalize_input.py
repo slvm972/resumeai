@@ -105,9 +105,9 @@ def test_adapter_exception_returns_none_and_logs_without_resume_text(monkeypatch
 
 
 def test_non_utf8_txt_returns_none_old_path_stays():
-    """cp1251 и другие кодировки в N1 не поддерживаются: None, поведение прежнее."""
-    assert normalize_to_docx('Иван Петров\nИнженер'.encode('cp1251'), 'cv.txt') is None
-    assert normalize_to_docx('Иван Петров'.encode('utf-16'), 'cv.txt') is None
+    """Неопределимая кодировка (cp1252 с акцентами, двоичные данные): None, поведение прежнее (cp1251, cp1255, UTF-16 с N7 поддержаны)."""
+    assert normalize_to_docx('Jose Garcia\ncafé résumé naïve'.encode('cp1252'), 'cv.txt') is None
+    assert normalize_to_docx(bytes(range(256)) * 4, 'cv.txt') is None
 
 
 def test_garbage_txt_returns_none():

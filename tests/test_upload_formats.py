@@ -172,7 +172,7 @@ def _index():
 def test_index_lists_rtf_among_input_formats():
     html = _index()
     assert 'accept=".pdf,.docx,.odt,.rtf,.txt"' in html
-    assert 'Supports PDF, DOCX, ODT, RTF, TXT formats' in html
+    assert 'Input: PDF, DOCX, ODT, RTF, TXT' in html   # текст на странице: Input/Output (строка про Supports устарела)
     assert 'Upload your resume as PDF, DOCX, ODT, RTF or TXT.' in html
     assert 'accept=".pdf,.docx,.odt,.txt"' not in html
 

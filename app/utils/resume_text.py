@@ -416,4 +416,13 @@ def extract_resume_text(filename, raw_bytes):
             logger.error("[extract_resume_text] RTF normalize failed")
         return _rtf_text(raw)
 
+    if name.endswith('.txt'):
+        # N7: UTF-16, cp1251, cp1255 определяются так же, как при нормализации; None -> прежнее чтение
+        try:
+            from app.utils.normalize_input import decode_txt_bytes
+            decoded = decode_txt_bytes(raw)
+            if decoded is not None:
+                return decoded.lstrip('\ufeff').strip()
+        except Exception:
+            logger.error("[extract_resume_text] TXT decode failed")
     return raw.decode('utf-8', errors='ignore').strip()

@@ -192,7 +192,7 @@ def test_07_non_docx_files_skip_creative(app_ctx, name):
 
 
 def test_07b_txt_file_goes_to_bridge_as_normalized_docx(app_ctx):
-    # N1b: TXT нормализуется в DOCX и идёт в Creative как DOCX (resume.docx); не-UTF-8 TXT остаётся на старом пути
+    # N1b: TXT нормализуется в DOCX и идёт в Creative как DOCX (resume.docx); TXT в неопределимой кодировке (cp1252) остаётся на старом пути; cp1251, cp1255 и UTF-16 поддержаны в N7
     client = app_ctx.test_client()
     _login(app_ctx, client)
     raw = ('Ann Lee\nann@example.com | +1 555 123 4567\nExperience\nDriver, Acme, Chicago\t2018 - 2024\n'
@@ -205,7 +205,7 @@ def test_07b_txt_file_goes_to_bridge_as_normalized_docx(app_ctx):
     assert resp.get_json()['original_format'] == 'txt'
     with patch('app.creative_bridge.creative_improve') as bridge2, \
          patch('app.missing_routes4._run_improve_pipeline', return_value=_PRECISE_RESULT) as pipe2:
-        resp2 = _file_post(client, 'cv.txt', 'Иван Петров\nИнженер связи с опытом'.encode('cp1251'))
+        resp2 = _file_post(client, 'cv.txt', 'Jose Garcia\ncafé résumé naïve'.encode('cp1252'))
     assert resp2.status_code == 200 and bridge2.call_count == 0 and pipe2.call_count == 1
 
 

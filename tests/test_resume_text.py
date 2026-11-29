@@ -421,11 +421,11 @@ def test_22_improve_odt_no_binary_garbage_and_no_docx_token(app_ctx):
         resp = _file_post(client, '/api/improve', 'cv.odt', _odt_resume())
     assert resp.status_code == 200, resp.get_data(as_text=True)
     body = resp.get_json()
-    assert body['has_original_docx'] is False
+    assert body['has_original_docx'] is True      # N2: ODT нормализуется в DOCX (раньше False)
     _assert_clean_prompts(fake, _ODT_WORDS)
     with client.session_transaction() as sess:
-        assert 'original_docx_token' not in sess
-        assert 'item_ids' not in sess
+        assert sess.get('original_docx_token') not in (None, 'stale-token')   # N2: свежий токен нормализованного DOCX, не остаток прошлого запроса
+        assert sess.get('item_ids') != ['001']
     # экспорт текста без оригинала: 200 и настоящий DOCX, а не 500
     exp = client.post('/api/improve/docx', data={'improved_resume': body['improved_resume']})
     assert exp.status_code == 200, exp.get_data(as_text=True)

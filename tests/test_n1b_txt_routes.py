@@ -234,7 +234,7 @@ def test_improve_non_utf8_txt_keeps_old_path(client):
         seen.update(b=original_bytes, n=filename)
         return {'success': True, 'improved_resume': 'x', 'display_text': 'x', 'detected_language': 'English',
                 'item_ids': [], 'quality_report': None, 'has_original_docx': False, 'tokens_used': 1}
-    raw = 'Иван Петров'.encode('cp1251')
+    raw = 'Jose Garcia café résumé naïve'.encode('cp1252')   # N7: cp1251/cp1255/UTF-16 поддержаны, cp1252 нет
     with patch('app.missing_routes4._run_improve_pipeline', side_effect=fake_pipeline):
         r = client.post('/api/improve', data={'file': (io.BytesIO(raw), 'cv.txt')}, content_type='multipart/form-data')
     assert r.status_code == 200 and seen == {'b': raw, 'n': 'cv.txt'}

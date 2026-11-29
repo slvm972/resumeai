@@ -290,12 +290,84 @@ def _is_rtl_text(text):
 # Адаптеры и диспетчер
 # ---------------------------------------------------------------------------
 
-def txt_to_docx(file_bytes):
-    """TXT (UTF-8, с BOM или без) -> DOCX по шаблону по умолчанию. Исключение при любой проблеме."""
+def _letter_script_score(text, lo, hi):
+    """Доля букв заданного диапазона Юникода среди всех букв минус штраф за заменённые и огласовочные знаки."""
+    letters = [c for c in text if c.isalpha()]
+    if len(letters) < 3:
+        return -1.0
+    share = sum(1 for c in letters if lo <= ord(c) <= hi) / len(letters)
+    bad = text.count("\ufffd") + sum(1 for c in text if 0x05B0 <= ord(c) <= 0x05C7)
+    return share - 5.0 * bad / len(letters)
+
+
+def decode_txt_bytes(file_bytes):
+    """
+    Текст TXT -> str или None (кодировку определить нельзя, бинарные данные).
+    Поддержка: UTF-8 (с BOM и без), UTF-16 (с BOM и без BOM), cp1255 (иврит), cp1251 (кириллица).
+    Однобайтные кодировки различаются по доле букв своего алфавита; короткий текст только из строчных
+    русских букв без ы, ь, я и т.п. неотличим от иврита (ограничение).
+    """
+    b = file_bytes
+    if b.startswith(b"\xef\xbb\xbf"):
+        try:
+            return b.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            return None
+    if b.startswith((b"\xff\xfe", b"\xfe\xff")):
+        try:
+            return b.decode("utf-16")
+        except UnicodeDecodeError:
+            return None
+    if b"\x00" in b:
+        # UTF-16 без BOM: нули стоят на чётных (BE) или нечётных (LE) позициях почти всех ASCII-символов
+        n = len(b) // 2
+        if n >= 4:
+            even = b[0::2].count(0)
+            odd = b[1::2].count(0)
+            for enc, zeros in (("utf-16-le", odd), ("utf-16-be", even)):
+                if zeros / n > 0.3:
+                    try:
+                        t = b.decode(enc)
+                    except UnicodeDecodeError:
+                        continue
+                    if "\x00" not in t:
+                        return t
+    # UTF-16 без BOM кириллицей и ивритом: старший байт 0x04 (кириллица) или 0x05 (иврит) стоит на каждой букве
+    n = len(b) // 2
+    if n >= 4:
+        for enc, half in (("utf-16-le", b[1::2]), ("utf-16-be", b[0::2])):
+            if sum(1 for x in half if x in (4, 5)) / n > 0.5:
+                try:
+                    t = b.decode(enc)
+                except UnicodeDecodeError:
+                    continue
+                if "\x00" not in t:
+                    return t
+    if b"\x00" in b:
+        return None          # двоичные данные
     try:
-        text = file_bytes.decode("utf-8-sig")      # другие кодировки не поддерживаются (cp1251, utf-16): отказ
+        t8 = b.decode("utf-8")
     except UnicodeDecodeError:
-        raise NormalizeRejected("not_utf8")
+        t8 = None
+    if t8 is not None:
+        ctrl = sum(1 for c in t8 if ord(c) < 32 and c not in "\t\n\r")
+        return t8 if ctrl <= max(1, len(t8) // 100) else None
+    best = None
+    for enc, lo, hi in (("cp1255", 0x0590, 0x05FF), ("cp1251", 0x0400, 0x04FF)):
+        t = b.decode(enc, errors="replace")
+        score = _letter_script_score(t, lo, hi)
+        if score >= 0.5 and (best is None or score > best[0]):
+            best = (score, t)
+    return best[1] if best else None
+
+
+def txt_to_docx(file_bytes):
+    """TXT (UTF-8, UTF-16, cp1251, cp1255) -> DOCX по шаблону по умолчанию. Исключение при любой проблеме."""
+    text = decode_txt_bytes(file_bytes)
+    if text is None:
+        raise NormalizeRejected("unknown_encoding")
+    if text.startswith("\ufeff"):
+        text = text[1:]
     if "\x00" in text:
         raise NormalizeRejected("binary_data")
     return text_to_docx(text)
