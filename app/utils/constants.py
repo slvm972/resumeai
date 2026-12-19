@@ -46,6 +46,15 @@ SUBSCRIPTION_PLANS = {
     },
 }
 
+# Платёжные провайдеры (значения Payment.provider). Lemon Squeezy закрывается 31.03.2027; новый провайдер подключается
+# маленьким маршрутом, который вызывает app/services/payment_service.record_paid_order.
+PAYMENT_PROVIDERS = ('lemonsqueezy', 'dodo', 'polar')
+PROVIDER_LABELS = {
+    'lemonsqueezy': 'Lemon Squeezy',
+    'dodo': 'Dodo Payments',
+    'polar': 'Polar',
+}
+
 # Провайдеры API ключей
 API_KEY_PROVIDERS = ['openrouter', 'anthropic']
 

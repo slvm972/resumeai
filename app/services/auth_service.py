@@ -66,9 +66,10 @@ class AuthService:
             # Сравнение email — в нижнем регистре, без пробелов по краям.
             from app.models.payment import Payment
             from app.utils.plans import credits_for_plan
+            from app.utils.constants import PAYMENT_PROVIDERS
             email_norm = (email or '').strip().lower()
             pending = Payment.query.filter(
-                Payment.provider == 'lemonsqueezy',
+                Payment.provider.in_(PAYMENT_PROVIDERS),
                 Payment.user_id.is_(None),
                 Payment.status.in_(('completed', 'completed_unclaimed')),
                 db.func.lower(db.func.trim(Payment.payer_email)) == email_norm,

@@ -6,10 +6,9 @@ import logging
 
 from flask import Blueprint, request, current_app
 
-from app import db
-from app.models.user import User
-from app.models.payment import Payment
-from app.utils.plans import credits_for_plan, parse_variant_map, plan_for_order
+from app.services.dodo_webhook import plan_for_dodo_order, verify_signature
+from app.services.payment_service import record_paid_order
+from app.utils.plans import parse_variant_map, plan_for_order
 
 logger = logging.getLogger(__name__)
 
@@ -70,86 +69,80 @@ def lemonsqueezy_webhook():
     # (plan_name='unknown' -> credits_for_plan даёт 0 и при регистрации).
     variant_map = parse_variant_map(current_app.config.get('LEMONSQUEEZY_VARIANT_PLANS', ''))
     plan = plan_for_order(attributes, amount, variant_map)
-    credits = credits_for_plan(plan) if plan is not None else 0
-    plan_name = plan if plan is not None else 'unknown'
-    order_description = 'Lemon Squeezy order'
-    unclaimed_description = 'Lemon Squeezy order (unclaimed, waiting for registration)'
-    if plan is None:
-        note = ' - unknown plan: credits NOT applied, needs manual review'
-        order_description += note
-        unclaimed_description += note
 
-    try:
-        # --- 6. Идемпотентность ---
-        existing = Payment.query.filter_by(external_id=external_id).first()
-        if existing:
-            return '', 200
+    # --- 6-8. Зачисление: общая функция, не привязанная к провайдеру ---
+    result = record_paid_order(
+        provider='lemonsqueezy',
+        external_id=external_id,
+        email=user_email,
+        amount=amount,
+        currency=attributes.get('currency', 'usd'),
+        plan=plan,
+    )
 
-        # --- 7 / 8. Найти пользователя, создать Payment ---
-        user = User.query.filter_by(email=user_email).first()
-
-        if plan is None:
-            # Без email: только id заказа и сумма.
-            logger.error(
-                "Lemon Squeezy webhook: unknown plan, credits NOT applied "
-                "(order %s, amount %s)", external_id, amount
-            )
-
-        if user:
-            subscription = user.get_active_subscription()
-            if subscription:
-                subscription.improvement_credits += credits // 2   # legacy-статистика, читается /subscription/current
-                subscription.credits_granted += credits            # новый единый пул — реальный источник доступа
-            else:
-                # Защитный случай — не должен происходить в норме
-                # (подписка создаётся при регистрации), но не роняем вебхук.
-                logger.error(
-                    "Lemon Squeezy webhook: user %s has no active subscription, "
-                    "credits not applied (order %s)", user_email, external_id
-                )
-
-            payment = Payment(
-                user_id=user.id,
-                payer_email=user_email,
-                amount=amount,
-                currency=attributes.get('currency', 'usd'),
-                status='completed',
-                provider='lemonsqueezy',
-                external_id=external_id,
-                plan_name=plan_name,
-                description=order_description,
-            )
-        else:
-            logger.warning(
-                "Lemon Squeezy payment for unknown user: %s, order %s",
-                user_email, external_id
-            )
-            # Платёж запоминается как "unclaimed": кредиты начислит
-            # AuthService.register, когда пользователь с этим email
-            # зарегистрируется (сопоставление по payer_email).
-            payment = Payment(
-                user_id=None,
-                payer_email=user_email,
-                amount=amount,
-                currency=attributes.get('currency', 'usd'),
-                status='completed_unclaimed',
-                provider='lemonsqueezy',
-                external_id=external_id,
-                plan_name=plan_name,
-                description=unclaimed_description,
-            )
-
-        db.session.add(payment)
-        db.session.commit()
-
-    except Exception:
-        # Ошибка ДО успешного commit — платёж точно не сохранён.
-        # 500 → Lemon Squeezy повторит запрос; идемпотентность через
+    if result == 'error':
+        # 500 -> Lemon Squeezy повторит запрос; идемпотентность через
         # external_id защитит от задвоения при повторе.
-        db.session.rollback()
-        logger.exception(
-            "Lemon Squeezy webhook failed before commit (order %s)", external_id
-        )
         return '', 500
 
+    return '', 200
+
+
+@webhooks_bp.route('/dodo', methods=['POST'])
+def dodo_webhook():
+    # --- 1. Сырое тело: подпись считается от байт как пришли, JSON не пересобираем ---
+    raw_body = request.get_data()
+
+    # --- 2. Подпись (Standard Webhooks) ДО любого разбора ---
+    secret = current_app.config.get('DODO_WEBHOOK_SECRET')
+    if not secret or not verify_signature(raw_body, request.headers, secret):
+        return '', 401
+
+    # --- 3. JSON ---
+    try:
+        event = json.loads(raw_body)
+    except (ValueError, TypeError):
+        return '', 400
+    if not isinstance(event, dict):
+        return '', 400
+
+    # --- 4. Интересует только успешный платёж; refund, dispute и прочее: 200 без записи ---
+    if event.get('type') != 'payment.succeeded':
+        return '', 200
+    data = event.get('data')
+    if not isinstance(data, dict):
+        return '', 400
+    status = data.get('status')
+    if status is not None and status != 'succeeded':
+        return '', 200
+
+    # --- 5. Поля ---
+    payment_id = data.get('payment_id')
+    customer = data.get('customer')
+    email = customer.get('email') if isinstance(customer, dict) else None
+    if not payment_id or not isinstance(payment_id, str) or not email or not isinstance(email, str):
+        logger.error("Dodo webhook: missing payment_id or customer.email in payload")   # содержимое письма в лог не пишем
+        return '', 400
+
+    total = data.get('total_amount')
+    # total_amount в минимальных единицах (центах) и может включать налог: пакет по сумме НЕ определяется.
+    amount = round(total / 100, 2) if isinstance(total, (int, float)) and not isinstance(total, bool) else 0.0
+    currency = data.get('currency')
+    currency = currency.lower() if isinstance(currency, str) and currency.strip() else 'usd'
+
+    # --- 6. Пакет только по product_id (одна позиция, quantity 1, product_id из карты) ---
+    product_map = parse_variant_map(current_app.config.get('DODO_PRODUCT_PLANS', ''))
+    plan = plan_for_dodo_order(data.get('product_cart'), product_map)
+
+    # --- 7. Зачисление: общая функция, не привязанная к провайдеру ---
+    result = record_paid_order(
+        provider='dodo',
+        external_id=payment_id,
+        email=email,
+        amount=amount,
+        currency=currency,
+        plan=plan,
+    )
+    if result == 'error':
+        return '', 500          # провайдер повторит запрос; идемпотентность по payment_id защитит от задвоения
     return '', 200
