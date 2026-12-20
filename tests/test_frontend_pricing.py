@@ -11,8 +11,8 @@ import tempfile
 import pytest
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_LS_LINK_1 = 'https://mostovoy-ai.lemonsqueezy.com/checkout/buy/5cea1ea6-7ae8-447d-953e-9f41366a205e'
-_LS_URL_RE = re.compile(r'https://mostovoy-ai\.lemonsqueezy\.com/checkout/buy/[0-9a-f-]{36}')
+_LS_LINK_1 = 'https://test.checkout.dodopayments.com/buy/pdt_0NuRLEdfEug4vwCikjwko?quantity=1'      # P3: ссылка набора 10 теперь Dodo Payments (тестовая)
+_LS_URL_RE = re.compile(r'https://(?:test\.)?checkout\.dodopayments\.com/buy/pdt_[A-Za-z0-9]+\?quantity=1')
 
 
 def _html():
@@ -50,12 +50,12 @@ def test_best_value_badge_on_second_card_only():
     assert 'plan-card popular' in second
 
 
-def test_first_card_keeps_original_lemonsqueezy_link():
+def test_first_card_has_dodo_link_for_pack_10():
     first, _ = _cards(_pricing())
     assert _LS_LINK_1 in first and 'Buy 10 Credits' in first
 
 
-def test_second_card_link_is_placeholder_or_valid_lemonsqueezy_url():
+def test_second_card_link_is_placeholder_or_valid_dodo_url():
     _, second = _cards(_pricing())
     hrefs = re.findall(r'<a href="([^"]+)"[^>]*>\s*Buy 30 Credits', second)
     assert len(hrefs) == 1
