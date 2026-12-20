@@ -69,11 +69,11 @@ def test_test_links_comment_is_before_pricing_block():
     assert 'ТЕСТОВЫЕ' in h[comment_pos:i] and 'test.' in h[comment_pos:i]
 
 
-def test_info_windows_mention_dodo_payments():
+def test_contact_window_mentions_dodo_payments():
+    # P6: окна Privacy и Terms убраны (тексты в privacy.html и terms.html, их проверяет test_legal_dodo.py)
     h = _html()
     info = h[h.index('const infoContent'):h.index('function openInfoModal')]
-    assert info.count('Dodo Payments') >= 3
-    assert 'Payments are processed by Dodo Payments' in info and 'we never see your card details' in info
+    assert 'please contact Dodo Payments support directly' in info
 
 
 def test_page_keeps_crlf():
