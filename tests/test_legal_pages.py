@@ -6,7 +6,7 @@ def test_privacy_policy_content():
     with open(path, 'r', encoding='utf-8') as f:
         content = f.read()
     
-    assert "October 2026" in content
+    assert "December 2026" in content
     assert "Google sign-in" in content
     assert "Groq" in content
     assert "session cookie" in content
@@ -18,7 +18,7 @@ def test_terms_content():
     with open(path, 'r', encoding='utf-8') as f:
         content = f.read()
     
-    assert "October 2026" in content
+    assert "December 2026" in content
     assert "18 or older" in content
-    assert "Lemon Squeezy" in content
+    assert "Dodo Payments" in content
     assert "slvm972@gmail.com" in content
