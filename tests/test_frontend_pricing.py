@@ -11,8 +11,8 @@ import tempfile
 import pytest
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_LS_LINK_1 = 'https://test.checkout.dodopayments.com/buy/pdt_0NuRLEdfEug4vwCikjwko?quantity=1'      # P3: ссылка набора 10 теперь Dodo Payments (тестовая)
-_LS_URL_RE = re.compile(r'https://(?:test\.)?checkout\.dodopayments\.com/buy/pdt_[A-Za-z0-9]+\?quantity=1')
+_LS_LINK_1 = 'https://checkout.dodopayments.com/buy/pdt_0Nub83H5N3hZb0pHAoej6?quantity=1'      # P7: боевая ссылка набора 10 (Dodo Payments)
+_LS_URL_RE = re.compile(r'https://checkout\.dodopayments\.com/buy/pdt_[A-Za-z0-9]+\?quantity=1')
 
 
 def _html():

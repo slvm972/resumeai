@@ -1,19 +1,19 @@
 """
-Кнопки покупки в index.html ведут на Dodo Payments (тестовый режим); Lemon Squeezy на странице больше нет. Без сети.
-При переходе на боевые ссылки меняются ТОЛЬКО константы ниже (и хост: убрать "test.").
+Кнопки покупки в index.html ведут на Dodo Payments (боевой режим); Lemon Squeezy на странице больше нет. Без сети.
+При смене ссылок меняются ТОЛЬКО константы ниже.
 Запуск: python -m pytest tests/test_frontend_dodo_links.py -q
 """
 import os
 import re
 from urllib.parse import urlparse
 
-# --- менять здесь при переходе на боевые ссылки (другие pdt_ и хост checkout.dodopayments.com) ---
-PRODUCT_10 = 'pdt_0NuRLEdfEug4vwCikjwko'
-PRODUCT_30 = 'pdt_0NuRM9VvzXdluxe1D0lCJ'
-CHECKOUT_HOST = 'test.checkout.dodopayments.com'
+# --- менять здесь при смене ссылок (боевые pdt_, хост checkout.dodopayments.com) ---
+PRODUCT_10 = 'pdt_0Nub83H5N3hZb0pHAoej6'
+PRODUCT_30 = 'pdt_0Nub8aNTtG8pIBEvYvtVn'
+CHECKOUT_HOST = 'checkout.dodopayments.com'
 # ---------------------------------------------------------------------------------------------------
 
-ALLOWED_HOSTS = ('test.checkout.dodopayments.com', 'checkout.dodopayments.com')
+ALLOWED_HOSTS = ('checkout.dodopayments.com',)      # строго боевой хост, без test.
 LINK_10 = 'https://%s/buy/%s?quantity=1' % (CHECKOUT_HOST, PRODUCT_10)
 LINK_30 = 'https://%s/buy/%s?quantity=1' % (CHECKOUT_HOST, PRODUCT_30)
 
@@ -62,11 +62,17 @@ def test_footer_says_secured_by_dodo_payments():
     assert not re.search(r'[\U0001F300-\U0001FAFF]', footer[footer.index('Secured by') - 80:footer.index('Secured by')])
 
 
-def test_test_links_comment_is_before_pricing_block():
+def test_no_test_checkout_links_or_test_product_ids_left():
+    h = _html()
+    assert 'test.checkout' not in h
+    assert 'pdt_0NuRLEdfEug4vwCikjwko' not in h and 'pdt_0NuRM9VvzXdluxe1D0lCJ' not in h
+
+
+def test_comment_before_pricing_block_says_live_links():
     h = _html()
     i = h.index('id="pricing"')
     comment_pos = h.rindex('<!--', 0, i)
-    assert 'ТЕСТОВЫЕ' in h[comment_pos:i] and 'test.' in h[comment_pos:i]
+    assert 'БОЕВЫЕ' in h[comment_pos:i] and 'live mode' in h[comment_pos:i]
 
 
 def test_contact_window_mentions_dodo_payments():
