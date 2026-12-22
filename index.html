@@ -849,7 +849,7 @@
         <li>Stack with each purchase</li>
         <li>No subscription, no auto-renewal</li>
       </ul>
-      <a href="https://checkout.dodopayments.com/buy/pdt_0Nub83H5N3hZb0pHAoej6?quantity=1" class="btn-plan btn-plan-outline">Buy 10 Credits</a>
+      <a href="https://checkout.dodopayments.com/buy/pdt_0Nub83H5N3hZb0pHAoej6?quantity=1" class="btn-plan btn-plan-outline" data-buy-link>Buy 10 Credits</a>
     </div>
     <div class="plan-card popular">
       <div class="popular-badge">BEST VALUE</div>
@@ -863,9 +863,10 @@
         <li>Stack with each purchase</li>
         <li>No subscription, no auto-renewal</li>
       </ul>
-      <a href="https://checkout.dodopayments.com/buy/pdt_0Nub8aNTtG8pIBEvYvtVn?quantity=1" class="btn-plan btn-plan-primary">Buy 30 Credits</a>
+      <a href="https://checkout.dodopayments.com/buy/pdt_0Nub8aNTtG8pIBEvYvtVn?quantity=1" class="btn-plan btn-plan-primary" data-buy-link>Buy 30 Credits</a>
     </div>
   </div>
+  <p id="buyHint" style="margin-top:1.25rem;font-size:.8rem;color:var(--muted);text-align:center">Tip: sign in first so credits go straight to your account. At checkout, use the same email as your account.</p>
   <p style="margin-top:1.25rem;font-size:.75rem;color:var(--muted);text-align:center">Use the same email at checkout as in your ResumeAI account so the credits are added to it.</p>
   <p style="margin-top:.5rem;font-size:.9rem;color:var(--muted);text-align:center">
     New accounts get <strong style="color:var(--text)">2 free credits</strong> automatically — no card required.
@@ -1210,6 +1211,7 @@
       // используем значение, введённое в форме, чтобы оно было доступно
       // и здесь, и позже в updateNavAuth() через currentUser.name
       currentUser = { ...data.user, name: name };
+      updateBuyLinks();
       showModalSuccess('Account created! Welcome, ' + name + '! 🎉');
       setTimeout(() => { closeModal(); updateNavAuth(); }, 900);
     } catch(e) { showModalError('Server error. Try again.'); }
@@ -1242,6 +1244,7 @@
       const data = await res.json();
       if (!res.ok) { showModalError(data.error || 'Login error'); return; }
       currentUser = data.user;
+      updateBuyLinks();
       showModalSuccess('Welcome back, ' + data.user.name + '! 👋');
       setTimeout(() => { closeModal(); updateNavAuth(); }, 800);
     } catch(e) { showModalError('Server error. Try again.'); }
@@ -1250,6 +1253,7 @@
   async function doLogout() {
     await fetch('/api/user/logout', { method: 'POST' });
     currentUser = null;
+    updateBuyLinks();
     updateNavAuth();
   }
 
@@ -1259,8 +1263,28 @@
     try {
       const res = await fetch('/api/user/me');
       const data = await res.json();
-      if (data.success) { currentUser = data.user; updateNavAuth(); }
+      if (data.success) { currentUser = data.user; updateBuyLinks(); updateNavAuth(); }
     } catch(e) {}
+  }
+
+  // P8: залогиненному пользователю подставляем его email в ссылку оплаты Dodo и блокируем поле,
+  // чтобы платёж (привязка по customer.email) пришёл на его аккаунт. Базовый href кнопок в HTML не меняется.
+  function updateBuyLinks() {
+    const email = (currentUser && currentUser.email) ? String(currentUser.email) : '';
+    document.querySelectorAll('a[data-buy-link]').forEach(a => {
+      if (!a.dataset.baseHref) a.dataset.baseHref = a.getAttribute('href');
+      const base = a.dataset.baseHref;
+      a.setAttribute('href', email
+        ? base + '&email=' + encodeURIComponent(email) + '&disableEmail=true'
+            + '&redirect_url=' + encodeURIComponent(location.origin + '/dashboard.html')
+        : base);
+    });
+    const hint = document.getElementById('buyHint');
+    if (hint) {
+      hint.textContent = email
+        ? 'Credits will be added to your account: ' + email
+        : 'Tip: sign in first so credits go straight to your account. At checkout, use the same email as your account.';
+    }
   }
 
   function updateNavAuth() {
@@ -1278,6 +1302,7 @@
 
   // Init: check if already logged in
   checkSession();
+  updateBuyLinks();
 
   // ─ Feature modals ─
   const FEATURES = {
