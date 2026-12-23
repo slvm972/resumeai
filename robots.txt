@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin-login.html
+Disallow: /api/
+
+Sitemap: https://resumeai-2-uaul.onrender.com/sitemap.xml

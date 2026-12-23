@@ -85,13 +85,13 @@ def test_save_percent_is_consistent_with_prices():
     assert saved == round((1 - 24.99 / (30 * 9.99 / 10)) * 100) or saved == round((1 - 24.99 / 30) * 100)
 
 
-def test_shared_email_and_free_credits_lines_are_after_cards():
+def test_buy_hint_and_free_credits_lines_are_after_cards():
     block = _pricing()
     last_card_end = block.rindex('</div>\n  </div>') if '</div>\n  </div>' in block else block.rindex('</a>')
     tail = block[last_card_end:]
-    assert 'Use the same email at checkout' in tail
+    assert 'id="buyHint"' in tail                              # P10: абзац про email убран, остался buyHint
     assert '2 free credits' in tail
-    assert block.count('Use the same email at checkout') == 1
+    assert 'Use the same email at checkout as in your' not in block
 
 
 def test_inline_scripts_pass_node_check():

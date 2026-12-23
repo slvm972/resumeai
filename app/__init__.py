@@ -197,6 +197,15 @@ def create_app(config_name=None):
     def help_page():
         return send_from_directory(root_dir, 'help.html')
 
+    # Поисковые роботы: что индексировать и список публичных страниц
+    @app.route('/robots.txt')
+    def robots_txt():
+        return send_from_directory(root_dir, 'robots.txt')
+
+    @app.route('/sitemap.xml')
+    def sitemap_xml():
+        return send_from_directory(root_dir, 'sitemap.xml')
+
     @app.route('/admin-login.html')
     def admin_login_page():
         # Старый admin использует этот файл
