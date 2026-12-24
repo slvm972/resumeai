@@ -412,6 +412,8 @@
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
   gtag('config', 'G-V5EW8VPJTC');
+  // События воронки GA4: без персональных данных (без имён файлов, текста, email)
+  function trackEvent(name, params) { try { gtag('event', name, params || {}); } catch (e) {} }
 </script>
 </head>
 
@@ -864,7 +866,7 @@
         <li>Stack with each purchase</li>
         <li>No subscription, no auto-renewal</li>
       </ul>
-      <a href="https://checkout.dodopayments.com/buy/pdt_0Nub83H5N3hZb0pHAoej6?quantity=1" class="btn-plan btn-plan-outline" data-buy-link>Buy 10 Credits</a>
+      <a href="https://checkout.dodopayments.com/buy/pdt_0Nub83H5N3hZb0pHAoej6?quantity=1" class="btn-plan btn-plan-outline" data-buy-link onclick="trackEvent('buy_click', {pack_credits: 10, value: 9.99, currency: 'USD'})">Buy 10 Credits</a>
     </div>
     <div class="plan-card popular">
       <div class="popular-badge">BEST VALUE</div>
@@ -878,7 +880,7 @@
         <li>Stack with each purchase</li>
         <li>No subscription, no auto-renewal</li>
       </ul>
-      <a href="https://checkout.dodopayments.com/buy/pdt_0Nub8aNTtG8pIBEvYvtVn?quantity=1" class="btn-plan btn-plan-primary" data-buy-link>Buy 30 Credits</a>
+      <a href="https://checkout.dodopayments.com/buy/pdt_0Nub8aNTtG8pIBEvYvtVn?quantity=1" class="btn-plan btn-plan-primary" data-buy-link onclick="trackEvent('buy_click', {pack_credits: 30, value: 24.99, currency: 'USD'})">Buy 30 Credits</a>
     </div>
   </div>
   <p id="buyHint" style="margin-top:1.25rem;font-size:.8rem;color:var(--muted);text-align:center">Tip: sign in first so credits go straight to your account. At checkout, use the same email as your account.</p>
@@ -984,6 +986,7 @@
       return;
     }
     selectedFile = f;
+    trackEvent('resume_file_selected', {file_type: ext});
     updatePdfNote(f);
     fileName.textContent = '📎 ' + f.name;
     analyzeBtn.disabled = false;
@@ -1031,6 +1034,7 @@
   /* ─ analyze ─ */
   analyzeBtn.addEventListener('click', async () => {
     if (!selectedFile) return;
+    trackEvent('analyze_click');
     if (selectedFile.size > 5 * 1024 * 1024) { showError('File too large. Max 5 MB.'); return; }
 
     if (!currentUser) {
@@ -1061,6 +1065,8 @@
       const data = await res.json();
       lastResumeText = data.resume_text || null;
       lastOriginalFormat = data.original_format || 'txt';  // сохраняем формат
+      var _sc = data.overall_score ?? data.score ?? 0;
+      trackEvent('analysis_completed', {score_bucket: _sc < 50 ? '0-49' : _sc < 70 ? '50-69' : _sc < 85 ? '70-84' : '85-100'});
       renderResult(data);
     } catch (err) {
       showError('Cannot reach the server. Please try again in a minute. ' + err.message);
@@ -1526,6 +1532,7 @@
       let res;
       const selectedCreativityMode =
         (document.querySelector('input[name="creativityMode"]:checked') || {}).value || 'precise';
+      trackEvent('improve_click', {mode: selectedCreativityMode});
       document.getElementById('improvingSpinner').textContent = selectedCreativityMode === 'creative'
         ? '⏳ Rewriting your resume in Creative mode… this can take up to a minute'
         : '⏳ Rewriting your resume… this may take 15–20 seconds';
@@ -1831,6 +1838,7 @@
   }
 
   async function copyImproved() {
+    trackEvent('result_download', {format: 'copy'});
     if (guardSelection()) return;   // выбор правок ещё применяется
     const text = getEffectiveDisplay();
     await navigator.clipboard.writeText(text);
@@ -1842,6 +1850,7 @@
   }
 
   async function downloadImproved() {
+    trackEvent('result_download', {format: 'txt'});
     if (guardSelection()) return;   // выбор правок ещё применяется
     const text = getEffectiveDisplay();
     const format = lastImprovedFormat || 'txt';
@@ -1954,6 +1963,7 @@
 
   // ── Скачать текстовый отчёт "было → стало" по принятым изменениям ────────────
   function downloadChangeReport() {
+    trackEvent('result_download', {format: 'report'});
     if (!lastChanges || !lastChanges.length) return;
     if (guardSelection()) return;
     const total = lastChanges.length;
@@ -1997,6 +2007,7 @@
 
   // ── Скачать улучшенное резюме как ODT (Cycle O3) ──────────────────────────
   async function downloadOdt() {
+    trackEvent('result_download', {format: 'odt'});
     if (guardSelection()) return;   // выбор правок ещё применяется
     const btn = document.getElementById('downloadOdtBtn');
     const originalText = btn.textContent;
@@ -2039,6 +2050,7 @@
   // Исходного .docx нет, поэтому оригинал не отправляется: сервер собирает DOCX из текста
   // с метками (заголовки, списки, иврит справа налево), как для ODT/RTF/PDF.
   async function downloadDocx() {
+    trackEvent('result_download', {format: 'docx'});
     if (guardSelection()) return;   // выбор правок ещё применяется
     const btn = document.getElementById('downloadDocxBtn');
     const originalText = btn.textContent;
@@ -2079,6 +2091,7 @@
 
   // ── Скачать улучшенное резюме как RTF (Cycle R3) ──────────────────────────
   async function downloadRtf() {
+    trackEvent('result_download', {format: 'rtf'});
     if (guardSelection()) return;   // выбор правок ещё применяется
     const btn = document.getElementById('downloadRtfBtn');
     const originalText = btn.textContent;
@@ -2119,6 +2132,7 @@
 
   // ── Скачать улучшенное резюме как PDF (Cycle P-btn) ────────────────────────
   async function downloadPdf() {
+    trackEvent('result_download', {format: 'pdf'});
     if (guardSelection()) return;   // выбор правок ещё применяется
     const btn = document.getElementById('downloadPdfBtn');
     const originalText = btn.textContent;
