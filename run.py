@@ -22,6 +22,13 @@ def google_site_verification():
     )
 
 
+# IndexNow — мгновенное уведомление Bing/Yandex и др. об обновлениях
+@app.route('/a778505c11edff84b6b9c2c4d90baf08.txt')
+def indexnow_key():
+    from flask import Response
+    return Response('a778505c11edff84b6b9c2c4d90baf08', status=200, mimetype='text/plain')
+
+
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     debug = os.environ.get('FLASK_DEBUG', '0') == '1'
