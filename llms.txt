@@ -1,0 +1,16 @@
+# ResumeAI Polyglot
+
+> AI resume analysis and rewriting in English, Russian, Ukrainian, Chinese; Hebrew and Arabic in beta. Keeps DOCX, ODT and RTF formatting. 2 free credits, no subscription. Credit packs: 10 credits for $9.99, 30 credits for $24.99.
+
+ResumeAI Polyglot analyzes a resume, scores it, and rewrites it for a target role while preserving the original document formatting.
+
+## Pages
+
+- [Home](https://resumeai-2-uaul.onrender.com/): product overview, pricing, and the analysis tool
+- [Help](https://resumeai-2-uaul.onrender.com/help.html): how to use the service
+- [Privacy](https://resumeai-2-uaul.onrender.com/privacy.html)
+- [Terms](https://resumeai-2-uaul.onrender.com/terms.html)
+
+## Author
+
+- [Slava Mostovoy — Portfolio](https://slvm972.github.io/Portfolio/)

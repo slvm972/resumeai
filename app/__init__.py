@@ -202,6 +202,10 @@ def create_app(config_name=None):
     def robots_txt():
         return send_from_directory(root_dir, 'robots.txt')
 
+    @app.route('/llms.txt')
+    def llms_txt():
+        return send_from_directory(root_dir, 'llms.txt')
+
     @app.route('/sitemap.xml')
     def sitemap_xml():
         return send_from_directory(root_dir, 'sitemap.xml')
